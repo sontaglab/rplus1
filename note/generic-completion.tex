@@ -1,0 +1,765 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsthm}
+\usepackage{newtxtext,newtxmath}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage[margin=1in]{geometry}
+\usepackage{verbatim}
+\usepackage{upquote}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\parskip=5pt plus 1pt minus 1pt
+\parindent0pt
+\setlist{itemsep=2pt,topsep=2pt,parsep=0pt}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\spn}{\operatorname{span}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\xb}{\bar x}
+
+% Non-ASCII characters of the Lean source (Appendix), for pdflatex.
+\DeclareUnicodeCharacter{00B7}{\ensuremath{\cdot}}
+\DeclareUnicodeCharacter{00B9}{\ensuremath{^{1}}}
+\DeclareUnicodeCharacter{03B1}{\ensuremath{\alpha}}
+\DeclareUnicodeCharacter{03B9}{\ensuremath{\iota}}
+\DeclareUnicodeCharacter{03BC}{\ensuremath{\mu}}
+\DeclareUnicodeCharacter{1D62}{\ensuremath{_{i}}}
+\DeclareUnicodeCharacter{1D9C}{\ensuremath{^{c}}}
+\DeclareUnicodeCharacter{1DA0}{\ensuremath{^{f}}}
+\DeclareUnicodeCharacter{2016}{\ensuremath{\|}}
+\DeclareUnicodeCharacter{207B}{\ensuremath{^{-}}}
+\DeclareUnicodeCharacter{2080}{\ensuremath{_{0}}}
+\DeclareUnicodeCharacter{208A}{\ensuremath{_{+}}}
+\DeclareUnicodeCharacter{211D}{\ensuremath{\mathbb{R}}}
+\DeclareUnicodeCharacter{2190}{\ensuremath{\leftarrow}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\DeclareUnicodeCharacter{2194}{\ensuremath{\leftrightarrow}}
+\DeclareUnicodeCharacter{21A6}{\ensuremath{\mapsto}}
+\DeclareUnicodeCharacter{2200}{\ensuremath{\forall}}
+\DeclareUnicodeCharacter{2203}{\ensuremath{\exists}}
+\DeclareUnicodeCharacter{2208}{\ensuremath{\in}}
+\DeclareUnicodeCharacter{2209}{\ensuremath{\notin}}
+\DeclareUnicodeCharacter{2227}{\ensuremath{\wedge}}
+\DeclareUnicodeCharacter{2243}{\ensuremath{\simeq}}
+\DeclareUnicodeCharacter{2260}{\ensuremath{\neq}}
+\DeclareUnicodeCharacter{2286}{\ensuremath{\subseteq}}
+\DeclareUnicodeCharacter{22C2}{\ensuremath{\bigcap}}
+\DeclareUnicodeCharacter{22C3}{\ensuremath{\bigcup}}
+\DeclareUnicodeCharacter{25B8}{\ensuremath{\blacktriangleright}}
+\DeclareUnicodeCharacter{27E8}{\ensuremath{\langle}}
+\DeclareUnicodeCharacter{27E9}{\ensuremath{\rangle}}
+\DeclareUnicodeCharacter{1D4DD}{\ensuremath{\mathcal{N}}}
+
+\title{Completing prescribed inputs with one generic input}
+\author{Eduardo D. Sontag}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $b(x,u)$ be a real-analytic response depending on a parameter $x\in\R^r$ and an input
+$u\in\R^m$, normalized so that $b(0,\cdot)\equiv0$. For a generic set of $r+1$ inputs, the
+vanishing of $b(x,\cdot)$ at those inputs forces $b(x,\cdot)\equiv0$, and $r$ inputs do not
+suffice in general. In applications, $r$ of the inputs may be prescribed. We show that one
+additional generic input completes them provided that the Jacobian of the prescribed
+measurements is invertible at every parameter that they fail to distinguish from the base point
+but that is distinguishable from it. A rank version of the condition allows for redundancy in
+the parametrization. Very simple examples show that some hypothesis is needed (a single good
+completion may exist while every other one fails), and that the set of good completions,
+although residual and of full measure, need not be open. The topological core of the argument
+is formalized in Lean~4 with Mathlib.
+\end{abstract}
+
+\section{Introduction}
+
+Imagine a system that depends on a vector $x\in\R^r$ of unknown parameters, on which we may
+perform experiments. Each experiment is described by an ``input'' $u\in\R^m$ (which may
+parametrize a whole experimental protocol, for instance a time-dependent stimulus applied to a
+differential equation) and returns a scalar measurement $\beta(x,u)$. How many experiments are
+needed in order to determine the parameters?
+
+Of course, two parameter vectors $x$ and $x'$ that produce the same response to every input,
+$\beta(x,\cdot)\equiv\beta(x',\cdot)$, can never be told apart by any experiment; they are
+``indistinguishable''. So the question is how many inputs are needed in order to distinguish
+every pair of parameters that can be distinguished at all. For real-analytic responses, it turns
+out that $2r+1$ inputs always suffice, and in fact a generic set of $2r+1$ inputs does the job
+\cite{S96,S02}. This bound is best possible in general \cite[\S3.2]{S02}.
+
+A less demanding question, which arises for instance when one only wishes to decide whether a
+certain term appears in a model at all \cite[\S6.10]{S02}, is that of distinguishing a single
+``base'' parameter $x_0$ from every parameter that is distinguishable from it. For this
+``pointed'' problem, a generic set of $r+1$ inputs suffices \cite[Theorem~1]{S96},
+\cite[\S6.10]{S02}, and a very simple example (Example~\ref{ex:sine}) shows that $r$ inputs do not
+suffice in general. (On the other hand, if one only wishes to distinguish among parameters near a
+``nonsingular'' parameter, then $r$ inputs are enough \cite[\S2.2]{S02}.)
+
+In applications, it often happens that some of the experiments are not ours to choose: they are
+imposed by the experimental setup, or they have already been performed. This motivates the
+question studied in this note. Suppose that $r$ inputs $u_1,\dots,u_r$ are prescribed. Is it true
+that, for generic $u_{r+1}$, the inputs $u_1,\dots,u_{r+1}$ distinguish $x_0$ from every
+parameter that is distinguishable from it? We call such an input $u_{r+1}$ a ``good
+completion'' of the prescribed inputs.
+
+Some hypothesis is clearly needed. If the prescribed inputs carry no information at all (for
+instance, if each $\beta(\cdot,u_i)$ is constant), then a single additional input must do all
+the work, and Example~\ref{ex:sine} shows that this may be impossible. The natural minimal
+hypothesis would then be that at least one good completion exists. Perhaps surprisingly, this
+is not enough: Proposition~\ref{prop:single} gives a very simple example in which exactly one
+good completion exists, every other input being bad.
+
+Our main result, Theorem~\ref{thm:jacobian}, gives a sufficient condition in terms of the
+``prescribed measurements'', that is, the differences $\beta(x,u_i)-\beta(x_0,u_i)$,
+$i=1,\dots,r$, viewed as functions of $x$. Consider the
+parameters that are distinguishable from $x_0$ but not by the prescribed inputs. If the Jacobian
+of the prescribed measurements is invertible at each of these parameters, then a generic
+$u_{r+1}$ is a good completion. Observe that nothing is assumed at $x_0$ itself, nor at the
+parameters indistinguishable from it, and that the existence of a good completion is a
+conclusion, not a hypothesis. The Jacobian condition fails whenever there is redundancy in the
+parametrization, and Theorem~\ref{thm:rank} replaces it by a rank condition that takes such
+redundancy into account. In both results, the set of good completions is residual and of full
+measure, but it need not be open, even for very simple responses (Example~\ref{ex:notopen}).
+
+The arguments are elementary, and their topological core is formalized in Lean~4 with the
+Mathlib library (Section~\ref{sec:lean}); the source file is reproduced in the Appendix. We close
+with a Discussion of limitations and open problems (Section~\ref{sec:discussion}). The case of
+definable (for instance, o-minimal) responses, where stronger conclusions hold, is deferred to
+future work.
+
+\section{Setting and notation}\label{sec:setting}
+
+Throughout, the response is a real-analytic function $\beta:\R^r\times\R^m\to\R$. (Everything
+below holds, with the same proofs, if $\R^r$ is replaced by an open subset of $\R^r$ and $\R^m$
+by a connected open subset of $\R^m$; we use the whole spaces only to simplify notation. In fact,
+much less than joint analyticity is used in our main results, see Remark~\ref{rem:used}.)
+Following \cite{S02}, we say that two parameters $x,x'\in\R^r$ are \emph{indistinguishable},
+and write $x\sim x'$, if $\beta(x,\cdot)\equiv\beta(x',\cdot)$.
+
+We fix a base parameter $x_0$. It is convenient to move it to the origin and to subtract its
+response, so we let
+\[
+  b(x,u):=\beta(x_0+x,u)-\beta(x_0,u).
+\]
+Then $b(0,\cdot)\equiv0$, and $x_0+x\sim x_0+x'$ if and only if $b(x,\cdot)\equiv b(x',\cdot)$.
+From now on we work only with $b$, and write $x\sim x'$ when $b(x,\cdot)\equiv b(x',\cdot)$.
+
+\begin{definition}\label{def:main}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item $I:=\{x\in\R^r:\ b(x,\cdot)\equiv0\}$ is the set of parameters indistinguishable from
+  $0$. It is closed (an intersection of zero sets of the continuous functions $b(\cdot,u)$),
+  and it contains $0$.
+\item The \emph{prescribed inputs} are $u_1,\dots,u_r\in\R^m$, and the \emph{prescribed
+  measurements} are given by the map $F:\R^r\to\R^r$,
+  \[
+    F(x):=(b(x,u_1),\dots,b(x,u_r)).
+  \]
+\item $Z:=\{x\notin I:\ F(x)=0\}$ is the set of parameters that are distinguishable from $0$,
+  but not by the prescribed inputs.
+\item For $x\in\R^r$, we let $N_x:=\{u\in\R^m:\ b(x,u)=0\}$.
+\item An input $u$ is a \emph{good completion} if the equalities
+  $b(x,u_1)=\dots=b(x,u_r)=b(x,u)=0$ imply $x\in I$, and a \emph{bad completion} otherwise. We
+  denote by $B$ the set of bad completions.
+\item We say that \emph{global identifiability} holds if $I=\{0\}$. We refer to this property
+  as (H).
+\end{enumerate}
+\end{definition}
+
+Observe that $Z$ is a union of $\sim$-classes, and that $N_x$ depends only on the class of $x$.
+A good completion $u$ distinguishes $0$, using only the inputs $u_1,\dots,u_r,u$, from every
+parameter that can be distinguished from $0$ at all. Under (H), this means that $F(x)=0$ and
+$b(x,u)=0$ imply $x=0$.
+
+\begin{lemma}\label{lem:union}
+$B=\bigcup_{x\in Z}N_x$.
+\end{lemma}
+
+\begin{proof}
+An input $u$ is bad if and only if there is some $x\notin I$ with $F(x)=0$ and $b(x,u)=0$, that
+is, some $x\in Z$ with $u\in N_x$.
+\end{proof}
+
+\begin{definition}[\cite{S96}]\label{def:generic}
+A subset of $\R^n$ is \emph{analytically thin} if it is contained in a countable union of
+embedded analytic submanifolds of positive codimension. A property of $u\in\R^n$ holds for
+\emph{generic} $u$ if the set of $u$ for which it fails is analytically thin.
+\end{definition}
+
+An analytically thin set has measure zero and is meager, that is, a countable union of nowhere
+dense sets \cite[Appendix~A]{S96}. So the set where a generic property holds is residual (hence
+dense, by Baire's theorem) and of full measure. (The word ``generic'' is sometimes reserved for
+properties that hold on an open dense set. We do not use it in that sense, and
+Example~\ref{ex:notopen} shows that, in our setting, it could not be so used.)
+
+\begin{lemma}[zero sets]\label{lem:zeroset}
+Let $g:\R^m\to\R$ be analytic, with $g\not\equiv0$. Then $\{g=0\}$ is closed, has empty
+interior and measure zero, and is analytically thin.
+\end{lemma}
+
+\begin{proof}
+The set $\{g=0\}$ is closed because $g$ is continuous. If it contained a nonempty open set, then
+$g\equiv0$ by the identity theorem, since $\R^m$ is connected.
+
+We prove that $\{g=0\}$ has measure zero by induction on $m$. For $m=1$ the zeros of $g$ are
+isolated, hence countable. Let $m\ge2$, and write $u=(u',s)$ with $u'\in\R^{m-1}$ and $s\in\R$.
+For $k\ge0$, let $h_k(u'):=\partial_s^kg(u',0)$.
+\begin{itemize}
+\item Some $h_k$ is not identically zero. Otherwise, for each $u'$, all the Taylor coefficients
+  at $0$ of the one-variable analytic function $g(u',\cdot)$ vanish, so $g(u',\cdot)\equiv0$;
+  and then $g\equiv0$.
+\item Fix such a $k$. The set of $u'$ for which $g(u',\cdot)\equiv0$ is contained in
+  $\{h_k=0\}$, which has measure zero in $\R^{m-1}$ by the induction hypothesis.
+\item For every other $u'$, the slice $\{s:\ g(u',s)=0\}$ is countable, and thus has measure zero
+  in $\R$.
+\end{itemize}
+Fubini's theorem, applied to the indicator function of the closed set $\{g=0\}$, shows that
+$\{g=0\}$ has measure zero.
+
+Finally, $\{g=0\}$ is a semianalytic set, hence a countable union of embedded analytic
+submanifolds \cite[Appendix~A]{S96}. None of them is open, since $\{g=0\}$ has empty interior,
+so all of them have positive codimension.
+\end{proof}
+
+We now recall, in our notation, the result that motivates this note.
+
+\begin{proposition}[{\cite[Theorem~1]{S96}}; see also {\cite[\S6.10]{S02}}]\label{prop:rplusone}
+For generic $(u_1,\dots,u_{r+1})\in(\R^m)^{r+1}$: if $b(x,u_i)=0$ for $i=1,\dots,r+1$, then
+$x\in I$.
+\end{proposition}
+
+\begin{proof}[Sketch of proof, following \cite{S96}]
+Let $\Omega:=\R^r\setminus I$, which is open. For $q\ge1$, consider the ``incidence set''
+\[
+  G_q:=\{(x,u_1,\dots,u_q)\in\Omega\times(\R^m)^q:\ b(x,u_i)=0\ \text{for } i=1,\dots,q\}.
+\]
+Its fiber over each $x\in\Omega$ is $N_x^q$, which has dimension at most $q(m-1)$ by
+Lemma~\ref{lem:zeroset}. So $G_q$ has dimension at most $r+q(m-1)$. The bad $q$-tuples form the
+projection of $G_q$ onto $(\R^m)^q$, so they form a set of dimension at most
+$r+q(m-1)=qm-(q-r)$, which is less than $qm$ if and only if $q\ge r+1$. The dimension theory of
+($\sigma$-)analytic sets that justifies these naive counts is summarized in
+\cite[Appendix~A]{S96}.
+\end{proof}
+
+Observe that, for $q=r$, the count only says that the bad $r$-tuples form a set of dimension at
+most $rm$, the dimension of the whole space $(\R^m)^r$. The next example shows that this is not a
+weakness of the argument. We call Proposition~\ref{prop:rplusone} ``pointed'' because it is
+global in $x$ but concerns a single base point $x_0$. It should not be confused with the local
+result \cite[Proposition~2.2]{S02}, by which $r$ inputs distinguish among the parameters near a
+nonsingular parameter (see Section~\ref{sec:rank}).
+
+\begin{example}[$r$ inputs never suffice]\label{ex:sine}
+Let $m=1$ and
+\[
+  b(x,u):=\sin(x_1u+x_2u^2+\dots+x_ru^r).
+\]
+(For larger $m$, let $b$ depend only on the first coordinate of $u$.)
+\begin{itemize}
+\item $I=\{0\}$. Indeed, for $x\neq0$, $p_x(u):=\sum_kx_ku^k$ is a nonzero polynomial with
+  $p_x(0)=0$, so $0<|p_x(u)|<\pi$, and thus $b(x,u)\neq0$, for all small $u\neq0$.
+\item No $r$ inputs distinguish $0$. Given $u_1,\dots,u_r$, let $V:=(u_i^{\,k})_{i,k=1}^r$, so
+  that the $i$th entry of $F(x)$ is $\sin((Vx)_i)$. The set $\{x:\ Vx\in\pi\Z^r\}$ is the lattice
+  $\pi V^{-1}\Z^r$ if $V$ is invertible, and it contains the nonzero subspace $\ker V$
+  otherwise. In either case it contains some $x\neq0$, and $F(x)=0$ for this $x$.
+\item The obstruction is global. If $u_1,\dots,u_r$ are distinct and nonzero, then $V$ is
+  invertible (a Vandermonde matrix with its rows multiplied by the $u_i$), and $V=DF(0)$. So these
+  inputs distinguish $0$ from all nearby parameters; the parameters that they fail to
+  distinguish from $0$ are the nonzero points of the lattice.
+\item The good $(r+1)$-tuples have empty interior. Let $G\subset\Q$ be finite, and let $d$ be a
+  positive integer with $dG\subset\Z$. Then $x:=(\pi d,0,\dots,0)\neq0$ satisfies
+  $b(x,u)=\sin(\pi du)=0$ for all $u\in G$. So no finite set of rational inputs distinguishes
+  $0$. Since $\Q^{r+1}$ is dense, the good $(r+1)$-tuples, which form a residual set of full
+  measure by Proposition~\ref{prop:rplusone}, have empty interior. (Of course, $b$ is not
+  definable in any o-minimal structure, since $\sin$ has infinitely many zeros.)
+\item When $r=1$, a pair $\{u_1,u_2\}$ distinguishes $0$ if and only if $u_1u_2\neq0$ and
+  $u_1/u_2\notin\Q$. Indeed, if $u_1u_2\neq0$ and $u_1/u_2=k/l$ with integers $k,l\neq0$, then
+  $x:=\pi l/u_2$ gives $xu_2=\pi l$ and $xu_1=\pi k$; if, say, $u_1=0$, then any nonzero $x$
+  with $xu_2\in\pi\Z$ works. Conversely, $\sin(xu_1)=\sin(xu_2)=0$ with $x\neq0$ forces
+  $xu_1,xu_2\in\pi\Z$, and thus $u_1/u_2\in\Q$ or $u_1u_2=0$.
+\end{itemize}
+\end{example}
+
+The following two examples show that $r$ inputs need not suffice even for polynomial responses,
+or for responses linear in the input. In both of them, and in contrast with
+Example~\ref{ex:sine}, the good $(r+1)$-tuples of scalar inputs form an open dense set.
+
+\begin{example}[a polynomial response]\label{ex:poly}
+Let $m=1$ and $b(x,u):=|x|^2\prod_{k=1}^r(1+x_ku-x_k^2)$. The $k$th factor is $\equiv1$ if
+$x_k=0$; otherwise it is a polynomial of degree one in $u$, with only root $x_k-1/x_k$. So
+$I=\{0\}$. Given $u_1,\dots,u_r$, the numbers $x_k:=\tfrac12\bigl(u_k+\sqrt{u_k^2+4}\bigr)>0$
+satisfy $x_k-1/x_k=u_k$, so that $x:=(x_1,\dots,x_r)\neq0$ satisfies $F(x)=0$. Thus no $r$ inputs
+distinguish $0$. On the other hand, for $x\neq0$ the zero set $N_x$ has at most $r$ elements,
+so any $r+1$ distinct inputs distinguish $0$. Conversely, if the entries of an $(r+1)$-tuple take
+at most $r$ distinct values $w_1,\dots,w_s$, then the same construction (with $x_k$ defined from
+$w_k$ for $k\le s$, and $x_k:=0$ for $k>s$) shows that the tuple does not distinguish $0$. So the
+bad $(r+1)$-tuples form exactly the ``big diagonal''. For $r\ge2$, the simpler response
+$|x|^2\prod_{k=1}^r(u-x_k)$ has the same properties: given $u_1,\dots,u_r$, take
+$x:=(u_1,\dots,u_r)$, or $x:=e_1$ if all $u_i$ vanish. (This fails for $r=1$, where $\{0\}$
+distinguishes $0$.)
+\end{example}
+
+\begin{example}[responses linear in the input]\label{ex:linear}
+Let $m=r+1$ and $b(x,u):=f(x)\cdot u$, where $f:\R^r\to\R^{r+1}$ is analytic and
+$f^{-1}(0)=\{0\}$. Then $I=\{0\}$, and a set $U_0$ of inputs distinguishes $0$ if and only if
+$f(x)\notin U_0^\perp$ for every $x\neq0$. Every set of $r$ vectors in $\R^{r+1}$ is orthogonal
+to some line through the origin, and every such line is the orthogonal complement of the span of
+$r$ vectors. Thus, no $r$ inputs distinguish $0$ if and only if every line through the origin
+meets $f(\R^r\setminus\{0\})$. This is a pointed analog of \cite[Proposition~3.1]{S02}, where
+the corresponding criterion for universal distinguishing sets involves all the secants of the
+image of $f$; here, only the chords from the single point $f(0)=0$ enter.
+\begin{itemize}
+\item For $r=1$, the spiral $f(x):=x(\cos x,\sin x)$ of \cite[Lemma~3.3]{S02} meets every line
+  through the origin. Composing with $\psi(u):=(1,u)$ we obtain the scalar response
+  $b(x,u)=x(\cos x+u\sin x)$, with $m=1$. A single input $u$ never suffices, since $\cot x=-u$
+  has a solution $x\in(0,\pi)$. Two distinct inputs $u_1\neq u_2$ always suffice: if $x\neq0$
+  and $b(x,u_1)=b(x,u_2)=0$, then subtracting gives $\sin x=0$, so that $b(x,u_1)=x\cos x=\pm
+  x\neq0$, a contradiction.
+\item For general $r$, let $a\in\R^r\setminus\{0\}$ and
+  $f(x):=|x|^2\bigl(2(x-a),\,|x-a|^2-1\bigr)$. Observe that
+  $f(x)=|x|^2(1+|x-a|^2)\,\sigma(x-a)$, where $\sigma(y):=(2y,|y|^2-1)/(1+|y|^2)$ is the inverse
+  stereographic projection, a bijection of $\R^r$ onto $S^r\setminus\{e_{r+1}\}$. So
+  $f^{-1}(0)=\{0\}$, and the directions $f(x)/|f(x)|$, $x\neq0$, fill
+  $S^r\setminus\{e_{r+1},\sigma(-a)\}$. A line through the origin meets $S^r$ at two antipodal
+  points, and it misses $f(\R^r\setminus\{0\})$ only if both of them belong to
+  $\{e_{r+1},\sigma(-a)\}$, that is, only if $\sigma(-a)=-e_{r+1}$, which happens only for $a=0$.
+  (With $a=0$, the vertical line is reached only at $x=0$.) Composing with
+  $\psi(u):=(1,u,\dots,u^r)$ we obtain a scalar response $b(x,u)=f(x)\cdot\psi(u)$, still with
+  $I=\{0\}$, for which no $r$ inputs suffice, because any $r$ vectors $\psi(u_i)$ are orthogonal
+  to some line. On the other hand, any $r+1$ distinct scalar inputs suffice, because the
+  corresponding vectors $\psi(u_i)$ span $\R^{r+1}$.
+\end{itemize}
+\end{example}
+
+\begin{remark}[linearity in the parameter is not enough]\label{rem:linx}
+If $b(x,u)=x\cdot g(u)$, then $I=\{0\}$ if and only if $g(\R^m)$ spans $\R^r$, and in that case
+$r$ generic inputs do suffice. Indeed, $(u_1,\dots,u_r)\mapsto\det[g(u_1),\dots,g(u_r)]$ is then
+an analytic function that is not identically zero, its zero set is analytically thin by
+Lemma~\ref{lem:zeroset}, and outside of it $F(x)=0$ forces $x=0$.
+\end{remark}
+
+\section{Some hypothesis is needed}\label{sec:counterexample}
+
+We now show that, even when a good completion exists, the set of good completions may be very
+small.
+
+\begin{proposition}\label{prop:single}
+Let $r\ge1$, let $u_1,\dots,u_r$ be distinct nonzero real numbers, $m=1$,
+$P(u):=\prod_{i=1}^r(u-u_i)$, and
+\[
+  b(x,u):=\sum_{k=2}^rx_ku^{k-2}+P(u)\,x_1(1-x_1u)
+\]
+(the sum is empty when $r=1$). Then $I=\{0\}$, $u=0$ is a good completion, and every $u\neq0$ is
+a bad completion. So $0$ is the only good completion.
+\end{proposition}
+
+\begin{proof}
+\leavevmode
+\begin{itemize}
+\item $I=\{0\}$. If $x_1\neq0$, then $b(x,\cdot)$ is a polynomial whose coefficient of
+  $u^{r+1}$ is $-x_1^2\neq0$, since the sum has degree at most $r-2$. If $x_1=0$ and $x\neq0$,
+  then $b(x,\cdot)=\sum_kx_ku^{k-2}$ is a nonzero polynomial.
+\item The set $Z$. Since $P(u_i)=0$, we have $b(x,u_i)=\sum_kx_ku_i^{\,k-2}$. The $r\times(r-1)$
+  matrix $(u_i^{\,j})_{1\le i\le r,\,0\le j\le r-2}$ has rank $r-1$, because the $u_i$ are
+  distinct. So $F(x)=0$ if and only if $x_2=\dots=x_r=0$, and
+  $Z=\{(t,0,\dots,0):\ t\neq0\}$. In words, the prescribed inputs determine $x_2,\dots,x_r$,
+  and they are blind to $x_1$.
+\item $u=0$ is good. For $x=(t,0,\dots,0)\in Z$, we have $b(x,0)=P(0)\,t\neq0$, since
+  $P(0)=\prod_i(-u_i)\neq0$.
+\item Every other input is bad. For $u\notin\{0,u_1,\dots,u_r\}$, the parameter
+  $x:=(1/u,0,\dots,0)\in Z$ satisfies $b(x,u)=P(u)\,u^{-1}(1-1)=0$. Each $u_i$ is bad as well,
+  since $b(x,u_i)=0$ for every $x\in Z$.\qedhere
+\end{itemize}
+\end{proof}
+
+Observe that the parameter $x=(1/u,0,\dots,0)$ that witnesses the badness of $u$ escapes to
+infinity as $u\to0$. This is why the good completion $u=0$ can be a limit of bad ones.
+
+\begin{remark}\label{rem:single}
+\leavevmode
+\begin{itemize}
+\item If $1-x_1u$ is replaced by $x_1^2-u$, then $I=\{0\}$ still (the coefficient of $u^{r+1}$
+  becomes $-x_1$), $Z$ is unchanged, and $b(x,u)=P(u)\,t\,(t^2-u)$ for $x=(t,0,\dots,0)\in Z$. So
+  the good completions are now the points of $(-\infty,0]\setminus\{u_1,\dots,u_r\}$: a set with
+  nonempty interior, which is not dense.
+\item When $r=1$, the prescribed input in Proposition~\ref{prop:single} is blind, that is,
+  $b(\cdot,u_1)\equiv0$. This cannot be avoided: if $r=1$ and $b(\cdot,u_1)\not\equiv0$, then
+  $Z$ is contained in the zero set of the nonzero analytic function $F$ of one variable, which is
+  discrete, so $Z$ is countable and Proposition~\ref{prop:countable} below applies.
+\item When $r=2$, the two prescribed equations coincide (both read $x_2=0$). When $r\ge3$, they
+  are distinct linear equations in $(x_2,\dots,x_r)$.
+\end{itemize}
+\end{remark}
+
+\section{The Jacobian condition}\label{sec:jacobian}
+
+Lemma~\ref{lem:union} tells us where to look: $B$ is the union of the zero sets $N_x$, $x\in Z$,
+each of which is small by Lemma~\ref{lem:zeroset}. In Proposition~\ref{prop:single}, the
+trouble is that $Z$ is a curve, so that the union is uncountable. Countability is enough.
+
+\begin{proposition}\label{prop:countable}
+If $Z$ is countable, then $B$ is analytically thin.
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:union}, $B$ is a countable union of sets $N_x$, $x\in Z$. For $x\in Z$ we
+have $x\notin I$, so $b(x,\cdot)\not\equiv0$, and $N_x$ is analytically thin by
+Lemma~\ref{lem:zeroset}. A countable union of analytically thin sets is analytically thin.
+\end{proof}
+
+Note that no existence assumption is needed. The following two lemmas are elementary.
+
+\begin{lemma}[isolated zeros]\label{lem:isolated}
+Suppose that $F(\xb)=0$ and that $A:=DF(\xb)$ is invertible. Then there is some $\delta>0$ such
+that $F(x)\neq0$ whenever $0<|x-\xb|<\delta$.
+\end{lemma}
+
+\begin{proof}
+Let $c:=\|A^{-1}\|^{-1}>0$, so that $|Ah|\ge c|h|$ for all $h$. Since
+$F(\xb+h)=Ah+o(|h|)$, we have $|F(\xb+h)|\ge c|h|/2>0$ for all small $h\neq0$.
+\end{proof}
+
+\begin{lemma}\label{lem:countable}
+A subset $S$ of $\R^r$ all of whose points are isolated in $S$ is countable.
+\end{lemma}
+
+\begin{proof}
+For each $x\in S$, pick an open ball with rational center and rational radius that contains $x$
+and no other point of $S$. Different points get different balls, and there are only countably
+many such balls. (Observe that no closedness of $S$ is needed.)
+\end{proof}
+
+\begin{theorem}\label{thm:jacobian}
+Assume that $DF(x)$ is invertible for every $x\in Z$. Then $Z$ is countable, and $B$ is
+analytically thin. Hence, for generic $u_{r+1}$: if $b(x,u_i)=0$ for $i=1,\dots,r+1$, then
+$b(x,\cdot)\equiv0$.
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{lem:isolated}, every point of $Z$ is isolated in $F^{-1}(0)$, which contains $Z$.
+So $Z$ is countable by Lemma~\ref{lem:countable}, and Proposition~\ref{prop:countable} applies.
+\end{proof}
+
+\begin{corollary}\label{cor:identifiable}
+Assume (H), and that $DF(x)$ is invertible for every $x\in Z$. Then, for generic $u_{r+1}$: if
+$b(x,u_i)=0$ for $i=1,\dots,r+1$, then $x=0$.
+\end{corollary}
+
+\begin{remark}[what is used]\label{rem:used}
+\leavevmode
+\begin{itemize}
+\item Theorem~\ref{thm:jacobian} only uses that $b(x,\cdot)$ is analytic for each $x\in Z$
+  (in Lemma~\ref{lem:zeroset}) and that $F$ is differentiable at the points of $Z$ (in
+  Lemma~\ref{lem:isolated}). Joint analyticity of $b$ is not needed.
+\item Nothing is assumed at the points of $I$; in particular, $DF(0)$ may be singular. In fact,
+  the Jacobian condition could not be imposed on all of $F^{-1}(0)\setminus\{0\}$: if $I$
+  contains a $C^1$ curve $\gamma$ with $\gamma(0)=x$ and $\gamma'(0)\neq0$, then $F\circ\gamma\equiv0$
+  gives $DF(x)\gamma'(0)=0$.
+\item The existence of a good completion is a conclusion, not a hypothesis.
+\item The normalization $b(0,\cdot)\equiv0$ plays no role in the proofs, besides placing $0$ in
+  $I$.
+\end{itemize}
+\end{remark}
+
+\begin{example}[the Jacobian condition is not necessary]\label{ex:notnecessary}
+We consider the following very simple example: $r=m=1$, $b(x,u):=x(x-u)^2$, and $u_1\neq0$.
+Then $I=\{0\}$, $F(x)=x(x-u_1)^2$, and $Z=\{u_1\}$. So $F'(u_1)=0$, and yet
+$B=N_{u_1}=\{u_1\}$. (Of course, $Z$ is finite here, so Proposition~\ref{prop:countable}
+applies.)
+\end{example}
+
+\begin{example}[the good set need not be open]\label{ex:notopen}
+Let $r=m=1$, $b(x,u):=\sin(xu)$, and $u_1\neq0$. Then $I=\{0\}$,
+$Z=\{k\pi/u_1:\ k\in\Z\setminus\{0\}\}$, and $F'(x)=u_1\cos(xu_1)=\pm u_1\neq0$ on $Z$, so
+Theorem~\ref{thm:jacobian} applies. But $N_{k\pi/u_1}=\{u:\ ku/u_1\in\Z\}$, so that
+\[
+  B=\{u\in\R:\ u/u_1\in\Q\},
+\]
+which is dense. So, in Theorem~\ref{thm:jacobian}, ``generic'' cannot be improved to ``open and
+dense'' without further hypotheses (such as definability, which we do not pursue here).
+Example~\ref{ex:sine} with distinct nonzero prescribed inputs also satisfies the hypothesis of
+Theorem~\ref{thm:jacobian}, since $DF(x)=\diag(\cos((Vx)_i))\,V$, and $\cos((Vx)_i)=\pm1$ for
+$x\in Z$.
+\end{example}
+
+\begin{remark}[generic prescribed inputs]\label{rem:genericprescribed}
+For generic $(u_1,\dots,u_r)\in(\R^m)^r$, the set $Z$ is countable, so that
+Proposition~\ref{prop:countable} applies. Here is a sketch, which uses joint analyticity. By the
+count in the proof of Proposition~\ref{prop:rplusone}, the incidence set $G_r$ has dimension at
+most $rm$. By the stratification result \cite[Fact~A.1]{S96}, $G_r$ is a countable union of
+pieces on each of which the projection onto $(\R^m)^r$ is, up to a diffeomorphism, a projection
+$\R^n\times Q\to Q$. The pieces with $n\ge1$ project onto sets of dimension at most $rm-1$, whose
+union is analytically thin. For $(u_1,\dots,u_r)$ outside of this union, the fiber of the
+projection, which is $Z$, meets each of the remaining pieces in at most one point, and is
+therefore countable. So the difficulty concerns special prescribed sets only (special, of course,
+relative to the response; in Proposition~\ref{prop:single}, the response was built from the
+prescribed inputs).
+\end{remark}
+
+\section{Redundancy in the parametrization}\label{sec:rank}
+
+Under the hypothesis of Theorem~\ref{thm:jacobian}, every point of $Z$ is isolated. Since $Z$ is
+a union of $\sim$-classes, every class meeting $Z$ must then be discrete. So
+Theorem~\ref{thm:jacobian} never applies when there is redundancy in the parametrization along
+$Z$. For example, if $b(x,u)=\tilde b(\varphi(x),u)$ with $\varphi:\R^r\to\R^s$ and $s<r$, then
+$\rank DF\le s$ everywhere. We now take such redundancy into account. Let $\nabla_x$ denote the
+gradient with respect to $x$.
+
+\begin{definition}[{\cite[\S2.2]{S02}}]\label{def:nonsingular}
+For $x\in\R^r$, let $\rho(x):=\dim\spn\{\nabla_xb(x,v):\ v\in\R^m\}$. A parameter $x$ is
+\emph{nonsingular} if $\rho$ is constant on a neighborhood of $x$.
+\end{definition}
+
+Equivalently, $\rho(x)$ is the largest rank at $x$ of the Jacobian of a map
+$\xi\mapsto(b(\xi,w_1),\dots,b(\xi,w_q))$, over all $q$ and all $w_1,\dots,w_q$; this is the
+form of the definition in \cite{S02}. (Observe also that $\nabla_xb(x,v)=\nabla_x\beta(x_0+x,v)$.)
+The function $\rho$ is lower semicontinuous, and the nonsingular parameters form an open dense
+set \cite[\S2.2]{S02}.
+
+\begin{lemma}[local separation of classes, {\cite[Lemma~2.3]{S02}}]\label{lem:separation}
+Let $\xb$ be nonsingular, let $q:=\rho(\xb)$, and let $w_1,\dots,w_q$ be inputs such that the
+gradients $\nabla_xb(\xb,w_j)$, $j=1,\dots,q$, are linearly independent. Then there is a
+neighborhood $V$ of $\xb$ such that, for $x,x'\in V$, the equalities $b(x,w_j)=b(x',w_j)$,
+$j=1,\dots,q$, imply $x\sim x'$.
+\end{lemma}
+
+The proof in \cite{S02} uses the constant rank theorem. For the convenience of the reader, we
+give a variant which only uses the inverse function theorem.
+
+\begin{proof}
+\leavevmode
+\begin{enumerate}
+\item Let $K(\xi):=(b(\xi,w_1),\dots,b(\xi,w_q))$. Since $\xb$ is nonsingular, there is a
+  neighborhood $V_0$ of $\xb$ on which $\rho\equiv q$ and $\rank DK\equiv q$. (The rank of $DK$
+  cannot drop near $\xb$, by continuity, and it cannot exceed $\rho$.)
+\item Choose a linear map $L:\R^r\to\R^{r-q}$ such that the linear map $(DK(\xb),L)$ is
+  invertible, and let $\Phi(\xi):=\bigl(K(\xi)-K(\xb),\,L(\xi-\xb)\bigr)\in\R^r$.
+\item By the inverse function theorem, $\Phi$ maps some neighborhood $V\subseteq V_0$ of $\xb$
+  diffeomorphically onto a cube $C:=(-\varepsilon,\varepsilon)^r$. Let $S:=\Phi^{-1}:C\to V$, so
+  that $K(S(z))=K(\xb)+(z_1,\dots,z_q)$ for $z\in C$.
+\item Fix $v\in\R^m$. For $\xi\in V$, the $q$ rows of $DK(\xi)$ are linearly independent vectors
+  in the $q$-dimensional space $\spn\{\nabla_xb(\xi,v'):\ v'\in\R^m\}$, so they span it. Thus
+  $\nabla_xb(\xi,v)=\sum_{j=1}^qc_j(\xi)\,\nabla_xb(\xi,w_j)$ for some scalars $c_j(\xi)$.
+\item Let $g(z):=b(S(z),v)$ for $z\in C$. By the chain rule and steps~3 and~4,
+  $Dg(z)=\sum_jc_j(S(z))\,D(K_j\circ S)(z)=\sum_jc_j(S(z))\,e_j^{\mathsf T}$, so that
+  $\partial g/\partial z_i\equiv0$ for $i>q$. Since $C$ is convex, $g(z)$ depends only on
+  $(z_1,\dots,z_q)$.
+\item Now let $x,x'\in V$ with $K(x)=K(x')$. Then $\Phi(x)$ and $\Phi(x')$ have the same first
+  $q$ coordinates, so $b(x,v)=g(\Phi(x))=g(\Phi(x'))=b(x',v)$. Since $v$ was arbitrary,
+  $x\sim x'$. (When $q=0$, the argument shows that each $b(\cdot,v)$ is constant on $V$.)
+  \qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{theorem}\label{thm:rank}
+Assume that every $\xb\in Z$ is nonsingular and satisfies $\rank DF(\xb)=\rho(\xb)$; equivalently,
+the gradients $\nabla_xb(\xb,u_i)$, $i=1,\dots,r$, span all the gradients $\nabla_xb(\xb,v)$,
+$v\in\R^m$. Then only countably many $\sim$-classes meet $Z$, $B$ is analytically thin, and the
+conclusion of Theorem~\ref{thm:jacobian} holds.
+\end{theorem}
+
+\begin{proof}
+\leavevmode
+\begin{enumerate}
+\item Fix $\xb\in Z$ and let $q:=\rho(\xb)$. Since $\rank DF(\xb)=q$, we may choose among
+  $u_1,\dots,u_r$ a subfamily $w_1,\dots,w_q$ such that the gradients $\nabla_xb(\xb,w_j)$ are
+  linearly independent.
+\item Let $V$ be as in Lemma~\ref{lem:separation}. For $x\in Z\cap V$, we have
+  $b(x,w_j)=0=b(\xb,w_j)$ for all $j$, so that $x\sim\xb$. Thus $Z\cap V$ is contained in the
+  class of $\xb$. In other words, the map $x\mapsto b(x,\cdot)$ is locally constant on $Z$, and
+  each class meeting $Z$ is relatively open in $Z$.
+\item The classes meeting $Z$ are pairwise disjoint, relatively open subsets of $Z$, and $Z$ has
+  a countable dense subset. Each class contains a point of it, so there are only countably many
+  such classes.
+\item Since $N_x$ depends only on the class of $x$, Lemma~\ref{lem:union} expresses $B$ as a
+  countable union of sets $N_x$, $x\in Z$, each of which is analytically thin by
+  Lemma~\ref{lem:zeroset}.\qedhere
+\end{enumerate}
+\end{proof}
+
+When $\rho=r$ on $Z$, Theorem~\ref{thm:rank} is exactly Theorem~\ref{thm:jacobian}. Indeed,
+$\rank DF(\xb)=r$ means that $DF(\xb)$ is invertible, and nonsingularity is then automatic,
+because $\rho$ is lower semicontinuous and $\rho\le r$ everywhere.
+
+\begin{example}\label{ex:product}
+Let $r=2$, $m=1$, and $b(x,u):=\sin(x_1x_2u)$.
+\begin{itemize}
+\item The classes are the level sets of $x_1x_2$ (since $\sin(su)\equiv\sin(s'u)$ only if
+  $s=s'$), and $I=\{x_1x_2=0\}$.
+\item Since $F$ depends on $x$ only through $x_1x_2$, $\rank DF\le1$ everywhere, so
+  Theorem~\ref{thm:jacobian} never applies when $Z\neq\emptyset$.
+\item On the other hand, $\nabla_xb(x,v)=v\cos(x_1x_2v)\,(x_2,x_1)$, so $\rho=1$ away from the
+  origin, and every $x\neq0$ is nonsingular. On $Z$, which does not contain the origin,
+  $\sin(x_1x_2u_i)=0$, so that $\cos(x_1x_2u_i)=\pm1$ and $\nabla_xb(x,u_i)\neq0$ if
+  $u_i\neq0$. So the hypothesis of Theorem~\ref{thm:rank} holds whenever $(u_1,u_2)\neq(0,0)$.
+\item With $u_1=1$ and $u_2=2$, for instance, $Z=\{x:\ x_1x_2\in\pi\Z\setminus\{0\}\}$ and
+  $B=\Q$.
+\end{itemize}
+\end{example}
+
+\section{A Lean formalization}\label{sec:lean}
+
+The topological core of the arguments above is formalized in Lean~4
+(\url{https://lean-lang.org}), using the Mathlib library
+(\url{https://github.com/leanprover-community/mathlib4}). The source file
+\texttt{GenericCompletion.lean} is reproduced in the Appendix. It imports six modules of
+Mathlib, and it compiles without errors or warnings with Lean \texttt{v4.38.0-rc2} and the
+Mathlib commit of December~23,~2026,
+\[
+  \texttt{0da687ccd4a49a248f756f61bdae3163d5adebb6}.
+\]
+All its theorems
+depend only on the standard axioms (\texttt{propext}, \texttt{Classical.choice},
+\texttt{Quot.sound}); in particular, no \texttt{sorry} is used.
+
+\paragraph{Setting.}
+The formal statements are somewhat more general than the ones above.
+\begin{itemize}
+\item The parameter space is any second-countable real normed space \texttt{E} (in the text,
+  $\R^r$); for the results that take the conclusion of Lemma~\ref{lem:separation} as a
+  hypothesis, any second-countable topological space will do. The input space is any real
+  normed space \texttt{U} (in the text, $\R^m$).
+\item The response is any function \mbox{\texttt{b : E → U → ℝ}}; the normalization
+  $b(0,\cdot)\equiv0$ is never used.
+\item The prescribed inputs form a family \mbox{\texttt{u : ι → U}}, and the prescribed
+  measurements form the map \mbox{\texttt{meas b u : E → (ι → ℝ)}}. The index type \texttt{ι}
+  is finite where derivatives appear.
+\item Only analyticity in the input is assumed, as \mbox{\texttt{AnalyticOnNhd ℝ (b x) univ}} for
+  $x\in Z$, and only where it is used.
+\item The Jacobian condition at $x$ reads \texttt{HasFDerivAt (meas b u) e x} for some continuous
+  linear equivalence \mbox{\texttt{e : E ≃L[ℝ] (ι → ℝ)}}.
+\end{itemize}
+The definitions \texttt{indist}, \texttt{Z} and \texttt{bad} are the sets $I$, $Z$ and $B$.
+``Generic'' is formalized in two ways. In the Baire sense, the good completions contain a
+countable intersection of open dense sets (so they form a dense set when \texttt{U} is
+complete). In the measure sense, $B$ is null for any measure on \texttt{U} for which the zero
+sets $N_x$, $x\in Z$, are null.
+
+\paragraph{What is formalized.}
+\begin{itemize}[before=\sloppy]
+\item Lemma~\ref{lem:union} is \texttt{bad\_eq\_biUnion}, and the fact that a good completion
+  distinguishes what is distinguishable is \texttt{mem\_indist\_of\_notMem\_bad}.
+\item The topological part of Lemma~\ref{lem:zeroset} (closed, with empty interior) is
+  \texttt{isOpen\_dense\_compl\_zeroSet}; it follows from the identity theorem in Mathlib.
+\item Lemma~\ref{lem:isolated} is \texttt{eventually\_ne\_zero\_of\_hasFDerivAt}.
+\item Lemma~\ref{lem:countable} is \texttt{countable\_of\_isolated}. It is derived from
+  \texttt{exists\_countable\_subset\_eq}, which also gives the countability step of
+  Theorem~\ref{thm:rank}: a function that is locally constant on $Z$, relative to $Z$, takes all
+  its values on a fixed countable subset of $Z$.
+\item Theorem~\ref{thm:jacobian} is \texttt{countable\_Z\_of\_jacobian},
+  \texttt{good\_of\_jacobian} and \texttt{dense\_good\_of\_jacobian} (Baire sense), and
+  \texttt{bad\_null\_of\_jacobian} (measure sense).
+\item Corollary~\ref{cor:identifiable} is \texttt{eq\_zero\_of\_notMem\_bad}.
+\item Theorem~\ref{thm:rank} is \texttt{good\_of\_locallyConstant} (Baire sense) and
+  \texttt{bad\_null\_of\_locallyConstant} (measure sense), with the conclusion of
+  Lemma~\ref{lem:separation} as a hypothesis.
+\end{itemize}
+
+\paragraph{What is not formalized.}
+\begin{itemize}
+\item That zero sets of nonzero analytic functions on $\R^m$ have measure zero (the measure part
+  of Lemma~\ref{lem:zeroset}). It enters the measure versions as a hypothesis.
+\item Analytic thinness, which needs the theory of semianalytic sets; the formal statements give
+  ``meager'' and ``null'' instead.
+\item Lemma~\ref{lem:separation}. Its conclusion, that $x\mapsto b(x,\cdot)$ is locally constant
+  on $Z$, enters the formal version of Theorem~\ref{thm:rank} as a hypothesis.
+\item Proposition~\ref{prop:rplusone}, Remark~\ref{rem:genericprescribed}, and the examples.
+\end{itemize}
+
+\section{Discussion}\label{sec:discussion}
+
+We have seen that one generic input completes $r$ prescribed inputs when the prescribed
+measurements have an invertible Jacobian, or more generally a ``full'' rank, at every parameter
+that they fail to distinguish from the base point but that is distinguishable from it, and that
+some hypothesis of this kind is needed. We close with some limitations and open problems.
+
+\paragraph{Checking the hypothesis.}
+Verifying the Jacobian condition requires locating $Z$, that is, solving $F(x)=0$ outside of
+$I$, which may itself be a hard problem. (Of course, when $Z$ is empty there is nothing to
+check, and every input is a good completion.)
+
+\paragraph{Not a characterization.}
+The Jacobian condition is not necessary (Example~\ref{ex:notnecessary}). Nor is the countability
+of the set of classes meeting $Z$: let $r=2$, $m=1$, let $u_1\neq u_2$, and
+\[
+  b(x,u):=x_2+x_1(u-u_1)^2(u-u_2)^2.
+\]
+Then $I=\{0\}$, $F(x)=(x_2,x_2)$, and $Z=\{(t,0):\ t\neq0\}$ is a curve of distinct classes; yet
+$B=\{u_1,u_2\}$. A checkable condition that is both necessary and sufficient for the good
+completions to be generic remains open.
+
+\paragraph{Fewer prescribed inputs.}
+When fewer than $r$ inputs are prescribed, the same ideas give an ``interpolation'' between
+Proposition~\ref{prop:rplusone} and Theorem~\ref{thm:jacobian}.
+
+\begin{proposition}\label{prop:interpolation}
+Let $q\le r$, let $u_1,\dots,u_q$ be prescribed, let $F(x):=(b(x,u_1),\dots,b(x,u_q))$ and
+$Z:=\{x\notin I:\ F(x)=0\}$, and assume that $\rank DF(x)=q$ for every $x\in Z$. Then $Z$ is an
+embedded analytic submanifold of dimension $r-q$, and for generic $(u_{q+1},\dots,u_{r+1})\in
+(\R^m)^{r-q+1}$: if $b(x,u_i)=0$ for $i=1,\dots,r+1$, then $x\in I$.
+\end{proposition}
+
+\begin{proof}[Sketch of proof]
+Since $0$ is a regular value of the restriction of $F$ to the open set $\R^r\setminus I$, the set
+$Z$ is an embedded analytic submanifold of dimension $r-q$. The count in the proof of
+Proposition~\ref{prop:rplusone}, with $Z$ in place of $\Omega$ and $k$ additional inputs, gives an
+incidence set of dimension at most $(r-q)+k(m-1)$, which is less than $km$ if and only if
+$k\ge r-q+1$.
+\end{proof}
+
+For $q=r$ this is Theorem~\ref{thm:jacobian} (under joint analyticity), and for $q=0$ it is
+Proposition~\ref{prop:rplusone}.
+
+\paragraph{Deferred.}
+\begin{itemize}
+\item The definable case. If $b$ is definable in an o-minimal structure, then, under the
+  hypothesis of Theorem~\ref{thm:jacobian}, $Z$ is a discrete definable set, hence finite, and
+  $B$ is a finite union of closed sets with empty interior; so the good completions form an open
+  dense set. We have not pursued the rank version, nor more refined questions, in this setting.
+\item Quantitative bounds. For example, if each $b(\cdot,u_i)$ is a polynomial of degree at most
+  $d$, then, under the hypothesis of Theorem~\ref{thm:jacobian}, B\'ezout's theorem gives
+  $|Z|\le d^r$, since nondegenerate real zeros of $F$ are isolated zeros of $F$ in $\C^r$.
+  Khovanskii-type estimates should give similar bounds for Pfaffian responses.
+\item Noise and robustness, which are of course essential in applications, and which the notion
+  of generic used here does not address.
+\item Formalization: the gaps listed in Section~\ref{sec:lean}, especially the measure of
+  analytic zero sets and Lemma~\ref{lem:separation}.
+\end{itemize}
+
+\begin{thebibliography}{S96}
+
+\bibitem[S96]{S96}
+E.D. Sontag, Critical points for least-squares problems involving certain analytic functions,
+with applications to sigmoidal nets, \emph{Advances in Computational Mathematics} \textbf{5}
+(1996), 245--268. \href{https://doi.org/10.1007/BF02124746}{doi:10.1007/BF02124746}.
+
+\bibitem[S02]{S02}
+E.D. Sontag, For differential equations with $r$ parameters, $2r+1$ experiments are enough for
+identification, \emph{Journal of Nonlinear Science} \textbf{12} (2002), 553--583.
+\href{https://doi.org/10.1007/s00332-002-0506-0}{doi:10.1007/s00332-002-0506-0}.
+
+\end{thebibliography}
+
+\appendix
+
+\section*{Appendix: Lean source}
+\addcontentsline{toc}{section}{Appendix: Lean source}
+
+{\footnotesize
+\verbatiminput{../lean/GenericCompletion.lean}
+}
+
+\end{document}

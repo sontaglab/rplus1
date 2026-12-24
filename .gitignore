@@ -1,0 +1,10 @@
+# Lean / Lake build outputs and dependencies
+lean/.lake/
+
+# LaTeX intermediate files
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
