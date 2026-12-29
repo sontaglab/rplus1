@@ -1,7 +1,8 @@
 /-
 GenericCompletion.lean
 
-Accompanies the note "Completing prescribed inputs with one generic input".
+Accompanies the note "When can one identify r parameters with r+1 experiments in which
+the first r are predetermined?" (note/generic-completion.tex in this repository).
 
 Compiles without errors or warnings with Lean v4.38.0-rc2 and Mathlib commit
 0da687ccd4a49a248f756f61bdae3163d5adebb6 (2026-12-23).
@@ -17,10 +18,11 @@ public import Mathlib.Topology.Baire.CompleteMetrizable
 public import Mathlib.Topology.Baire.Lemmas
 
 /-!
-# Completing prescribed inputs with one generic input
+# Identifying r parameters with r+1 experiments, the first r predetermined
 
 Notation, as in the note:
-* `b : E → U → ℝ` is the response, normalized so that the base point is `0`
+* `b : E → U → ℝ` is the response, written `β` in the note, normalized so that the base
+  point is `0`
   (the normalization `b 0 = 0` is never used in the proofs);
 * `u : ι → U` are the prescribed inputs;
 * `meas b u` is the map `F x = (b x (u i))ᵢ`;
