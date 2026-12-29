@@ -35,7 +35,7 @@
 \pgfplotsset{
   zeroplane/.style={
     axis lines=middle, xtick=\empty, ytick=\empty,
-    axis line style={-stealth, gray!70}, clip mode=individual, samples=80,
+    axis line style={-stealth, gray!70}, clip mode=individual,
     xlabel style={at={(ticklabel* cs:1)}, anchor=west, font=\small},
     ylabel style={at={(ticklabel* cs:1)}, anchor=south, font=\small}},
   zeroset/.style={thick, black},
@@ -357,8 +357,8 @@ Figure~\ref{fig:single} shows the case $r=1$.
   % the prescribed input u=u_1=1: the whole line is in the zero set
   \addplot[zeroset] coordinates {(-4.3,1) (4.3,1)};
   % the hyperbola xu=1
-  \addplot[zeroset, domain=0.3:4.3] {1/x};
-  \addplot[zeroset, domain=-4.3:-0.3] {1/x};
+  \addplot[zeroset, samples=80, domain=0.3:4.3] {1/x};
+  \addplot[zeroset, samples=80, domain=-4.3:-0.3] {1/x};
   % the only good completion, u=0
   \addplot[line width=1.6pt, blue!70!black] coordinates {(-4.3,0) (4.3,0)};
   % a bad completion u=c and its witness x=1/c
@@ -457,10 +457,10 @@ So $Z$ is countable by Lemma~\ref{lem:countable}, and Proposition~\ref{prop:coun
   \addplot[indist] coordinates {(0,-2.35) (0,2.35)};
   % the hyperbolas xu = k pi, k = 1,...,5, in all four quadrants
   \pgfplotsinvokeforeach{1,2,3,4,5,6}{
-    \addplot[zeroset, thin, domain={#1*pi/2.35}:8.2] {#1*pi/x};
-    \addplot[zeroset, thin, domain=-8.2:{-#1*pi/2.35}] {#1*pi/x};
-    \addplot[zeroset, thin, domain={#1*pi/2.35}:8.2] {-#1*pi/x};
-    \addplot[zeroset, thin, domain=-8.2:{-#1*pi/2.35}] {-#1*pi/x};
+    \addplot[zeroset, thin, samples=80, domain={#1*pi/2.35}:8.2] {#1*pi/x};
+    \addplot[zeroset, thin, samples=80, domain=-8.2:{-#1*pi/2.35}] {#1*pi/x};
+    \addplot[zeroset, thin, samples=80, domain={#1*pi/2.35}:8.2] {-#1*pi/x};
+    \addplot[zeroset, thin, samples=80, domain=-8.2:{-#1*pi/2.35}] {-#1*pi/x};
   }
   % the prescribed input u = u_1 = 1
   \addplot[dashed, thick, blue!70!black] coordinates {(-8.2,1) (8.2,1)};
@@ -677,10 +677,10 @@ Let $r=2$, $m=1$, and $\beta(x,u):=\sin(x_1x_2u)$.
   \addplot[indist] coordinates {(-4.6,0) (4.6,0)};
   % Z: the hyperbolas x_1 x_2 = k pi, k = +-1, ..., +-4
   \pgfplotsinvokeforeach{1,2,3,4}{
-    \addplot[zeroset, domain={#1*pi/4.6}:4.6] {#1*pi/x};
-    \addplot[zeroset, domain=-4.6:{-#1*pi/4.6}] {#1*pi/x};
-    \addplot[zeroset, domain={#1*pi/4.6}:4.6] {-#1*pi/x};
-    \addplot[zeroset, domain=-4.6:{-#1*pi/4.6}] {-#1*pi/x};
+    \addplot[zeroset, samples=80, domain={#1*pi/4.6}:4.6] {#1*pi/x};
+    \addplot[zeroset, samples=80, domain=-4.6:{-#1*pi/4.6}] {#1*pi/x};
+    \addplot[zeroset, samples=80, domain={#1*pi/4.6}:4.6] {-#1*pi/x};
+    \addplot[zeroset, samples=80, domain=-4.6:{-#1*pi/4.6}] {-#1*pi/x};
   }
   \node[font=\small, anchor=south west] at (axis cs:0.12,-4.5) {$I$};
   \node[font=\small, anchor=west] (lab) at (axis cs:0.75,0.6) {$x_1x_2=\pi$};
