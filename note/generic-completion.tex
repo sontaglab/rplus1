@@ -53,23 +53,30 @@ predetermined?}
 
 \begin{abstract}
 Let $\beta(x,u)$ be a real-analytic response depending on a parameter $x\in\R^r$ and an input
-$u\in\R^m$, normalized so that $\beta(0,\cdot)\equiv0$. For a generic set of $r+1$ inputs, the
-vanishing of $\beta(x,\cdot)$ at those inputs forces $\beta(x,\cdot)\equiv0$, and $r$ inputs do
-not suffice in general. In applications, however, $r$ of the inputs may be prescribed. We show
-that one additional generic input completes them, provided that the Jacobian of the prescribed
-measurements is invertible at every parameter that they fail to distinguish from the base point
-but that is distinguishable from it. A rank version of the condition allows for redundancy in
-the parametrization. Very simple examples show that some hypothesis is needed (a single good
-completion may exist while every other one fails), and that the set of good completions,
+$u\in\R^m$, normalized so that $\beta(0,\cdot)\equiv0$.
+We proved in earlier work that, for a
+generic set of $r+1$ inputs, the
+vanishing of $\beta(x,\cdot)$ at those inputs forces
+$\beta(x,\cdot)\equiv0$, and showed by counterexample that $r$ inputs do
+not suffice in general. In applications, however, we might not have
+control over the first $r$ inputs.
+For example, $r$ experiments might already have been performed.
+So it is interesting to ask whether just one additional, and generic,
+input is enough to obtain such a distinguishing set.
+In this note, we show that this is true provided that the Jacobian of the prescribed
+measurements is invertible. The property is only needed at each parameter that they fail to distinguish from the base point
+but that is nevertheless distinguishable from it. A generalized version of the condition allows for redundancy in
+the parametrization. Very simple examples show that some hypothesis is
+needed, in the sense that a single good
+completion may exist while every other one fails, and that the set of good completions,
 although residual and of full measure, need not be open.
 \end{abstract}
 
 \section{Introduction}
 
-Imagine a system that depends on a vector $x\in\R^r$ of unknown parameters, on which we may
-perform experiments. Each experiment is described by an ``input'' $u\in\R^m$ (which may
-parametrize a whole experimental protocol, for instance a time-dependent stimulus applied to a
-differential equation) and returns a scalar measurement $\beta(x,u)$. How many experiments are
+Suppose that we may perform experiments on a ``black box'' that is characterized by a vector
+$x\in\R^r$ of unknown parameters.
+Each such experiment is described by an ``input'' $u\in\R^m$ and returns a scalar measurement $\beta(x,u)$. How many experiments are
 needed in order to determine the parameters?
 
 Of course, two parameter vectors $x$ and $x'$ that produce the same response to every input,
@@ -87,8 +94,9 @@ certain term appears in a model at all \cite[\S6.10]{S02}, is that of distinguis
 suffice in general. (On the other hand, if one only wishes to distinguish among parameters near a
 ``nonsingular'' parameter, then $r$ inputs are enough \cite[\S2.2]{S02}.)
 
-In applications, it often happens that some of the experiments are not ours to choose: they are
-imposed by the experimental setup, or they have already been performed. This motivates the
+In applications, it often happens that some of the experiments cannot
+be chosen: they are
+imposed by the particular experimental setup, or they have already been performed. This motivates the
 question studied in this note. Suppose that $r$ inputs $u_1,\dots,u_r$ are prescribed. Is it true
 that, for generic $u_{r+1}$, the inputs $u_1,\dots,u_{r+1}$ distinguish $x_0$ from every
 parameter that is distinguishable from it? We call such an input $u_{r+1}$ a ``good
@@ -106,16 +114,23 @@ Our main result, Theorem~\ref{thm:jacobian}, gives a sufficient condition in ter
 $i=1,\dots,r$, viewed as functions of $x$; together, they form a map from $\R^r$ to $\R^r$.
 Consider the parameters that are distinguishable from $x_0$ but not by the prescribed inputs. If
 the Jacobian of this map is invertible at each of these parameters, then a generic $u_{r+1}$ is
-a good completion. Observe that nothing is assumed at $x_0$ itself, nor at the parameters
-indistinguishable from it, and that the existence of a good completion is a conclusion, not a
+a good completion. Nothing is assumed at $x_0$ itself, nor at the parameters
+indistinguishable from it, and furthermore the existence of a good completion is a conclusion, not a
 hypothesis. The Jacobian condition fails whenever there is redundancy in the parametrization,
 and Theorem~\ref{thm:rank} replaces it by a rank condition that takes such redundancy into
 account. In both results, the set of good completions is residual and of full measure, but it
-need not be open, even for very simple responses (Example~\ref{ex:notopen}).
+might not be open, even for very simple responses (Example~\ref{ex:notopen}).
+
+We remark that, in systems and control theory, the parameters $x$ might be
+the components of the initial state of a system that we
+want to observe through experimental measurements
+\cite{mct}. There, an input may be a time-dependent stimulus applied to a
+differential equation, and our results apply to that problem; see
+\cite{S02} for such applications, as well as \cite{S96} for applications of these
+ideas to the minimization of loss functions, as done in neural network theory.
 
 The author used Claude, an AI model developed by Anthropic, as an assistant in the preparation
-of this note: to work out and check proofs and examples, to verify the references, to draw the
-figures, and to draft the text.
+of this note, to work out and check proofs and examples, to draw figures, and to draft the text.
 
 \section{Setting and notation}\label{sec:setting}
 
@@ -242,7 +257,8 @@ Let $m=1$ and
   $\beta(x,u)=\sin(\pi du)=0$ for all $u\in G$. So no finite set of rational inputs distinguishes
   $0$. Since $\Q^{r+1}$ is dense, the good $(r+1)$-tuples, which form a residual set of full
   measure by Proposition~\ref{prop:rplusone}, have empty interior. (Of course, $\beta$ is not
-  definable in any o-minimal structure, since $\sin$ has infinitely many zeros.)
+  definable in any o-minimal structure, since $\sin$ has infinitely many zeros; see
+  \cite[Appendix~B]{S96} and \cite{MS93} for details on o-minimal structures.)
 \item When $r=1$, a pair $\{u_1,u_2\}$ distinguishes $0$ if and only if $u_1u_2\neq0$ and
   $u_1/u_2\notin\Q$. Indeed, if $u_1u_2\neq0$ and $u_1/u_2=k/l$ with integers $k,l\neq0$, then
   $x:=\pi l/u_2$ gives $xu_2=\pi l$ and $xu_1=\pi k$; if, say, $u_1=0$, then any nonzero $x$
@@ -251,7 +267,7 @@ Let $m=1$ and
 \end{itemize}
 \end{example}
 
-The following two examples show that $r$ inputs need not suffice even for polynomial responses,
+The following two examples show that $r$ inputs may not suffice even for polynomial responses,
 or for responses linear in the input. In both of them, and in contrast with
 Example~\ref{ex:sine}, the good $(r+1)$-tuples of scalar inputs form an open dense set.
 
@@ -725,12 +741,19 @@ $k\ge r-q+1$.
 For $q=r$ this is Theorem~\ref{thm:jacobian} (under joint analyticity), and for $q=0$ it is
 Proposition~\ref{prop:rplusone}.
 
-Finally, we remark that if $\beta$ is definable in an o-minimal structure, then, under the
+Finally, we remark that if $\beta$ is definable in an o-minimal structure (see
+\cite[Appendix~B]{S96} and \cite{MS93} for details, and \cite[Theorem~1]{S96} for the
+corresponding refinement of Proposition~\ref{prop:rplusone}), then, under the
 hypothesis of Theorem~\ref{thm:jacobian}, $Z$ is a discrete definable set, hence finite, and $B$
 is a finite union of closed sets with empty interior; so the good completions form an open dense
 set. We have not pursued the rank version, nor more refined questions, in this setting.
 
-\begin{thebibliography}{S96}
+\begin{thebibliography}{MS93}
+
+\bibitem[MS93]{MS93}
+A. Macintyre and E.D. Sontag, Finiteness results for sigmoidal ``neural'' networks, in
+\emph{Proceedings of the 25th Annual ACM Symposium on Theory of Computing}, ACM, New York, 1993,
+325--334. \href{https://doi.org/10.1145/167088.167192}{doi:10.1145/167088.167192}.
 
 \bibitem[M20]{M20}
 B.S. Mityagin, The zero set of a real analytic function, \emph{Mathematical Notes} \textbf{107}
@@ -741,6 +764,11 @@ B.S. Mityagin, The zero set of a real analytic function, \emph{Mathematical Note
 E.D. Sontag, Critical points for least-squares problems involving certain analytic functions,
 with applications to sigmoidal nets, \emph{Advances in Computational Mathematics} \textbf{5}
 (1996), 245--268. \href{https://doi.org/10.1007/BF02124746}{doi:10.1007/BF02124746}.
+
+\bibitem[S98]{mct}
+E.D. Sontag, \emph{Mathematical Control Theory. Deterministic Finite-Dimensional Systems},
+second edition, Texts in Applied Mathematics~6, Springer-Verlag, New York, 1998.
+\href{https://doi.org/10.1007/978-1-4612-0577-7}{doi:10.1007/978-1-4612-0577-7}.
 
 \bibitem[S02]{S02}
 E.D. Sontag, For differential equations with $r$ parameters, $2r+1$ experiments are enough for
